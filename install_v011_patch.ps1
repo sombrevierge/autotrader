@@ -9,6 +9,7 @@ $ProjectRoot = (Resolve-Path $ProjectRoot).Path
 
 $files = @(
     @{ Source = "src\pepe_quant\research\portfolio_validation_v011.py"; Target = "src\pepe_quant\research\portfolio_validation_v011.py" },
+    @{ Source = "src\pepe_quant\research\portfolio_validation_v0112.py"; Target = "src\pepe_quant\research\portfolio_validation_v0112.py" },
     @{ Source = "scripts\run_portfolio_validation_v011.ps1"; Target = "scripts\run_portfolio_validation_v011.ps1" },
     @{ Source = "docs\PORTFOLIO_VALIDATION_V011.md"; Target = "docs\PORTFOLIO_VALIDATION_V011.md" },
     @{ Source = "tests\test_portfolio_validation_v011.py"; Target = "tests\test_portfolio_validation_v011.py" }
@@ -20,12 +21,10 @@ foreach ($item in $files) {
     if (-not (Test-Path $source)) {
         throw "Patch file is missing: $source"
     }
-
     $sourceFull = [System.IO.Path]::GetFullPath($source)
     $targetFull = [System.IO.Path]::GetFullPath($target)
     $targetDir = Split-Path -Parent $targetFull
     New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
-
     if ([string]::Equals($sourceFull, $targetFull, [System.StringComparison]::OrdinalIgnoreCase)) {
         Write-Host "Already installed $($item.Target)"
     } else {
@@ -39,7 +38,7 @@ if (-not (Test-Path $python)) {
     throw "Virtual environment was not found: $python"
 }
 
-Write-Host "Checking v0.11 runtime dependencies..." -ForegroundColor Cyan
+Write-Host "Checking v0.11.2 runtime dependencies..." -ForegroundColor Cyan
 & $python -c "import numpy, pandas, pyarrow"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Installing missing dependencies into the project virtual environment..." -ForegroundColor Yellow
@@ -49,7 +48,9 @@ if ($LASTEXITCODE -ne 0) {
     }
 }
 
-& $python -m compileall (Join-Path $ProjectRoot "src\pepe_quant\research\portfolio_validation_v011.py")
+& $python -m compileall `
+    (Join-Path $ProjectRoot "src\pepe_quant\research\portfolio_validation_v011.py") `
+    (Join-Path $ProjectRoot "src\pepe_quant\research\portfolio_validation_v0112.py")
 if ($LASTEXITCODE -ne 0) {
     throw "compileall failed"
 }
@@ -61,4 +62,4 @@ if (-not $SkipTests) {
     }
 }
 
-Write-Host "PEPE Quant Lab v0.11.1 patch is ready in $ProjectRoot" -ForegroundColor Green
+Write-Host "PEPE Quant Lab v0.11.2 patch is ready in $ProjectRoot" -ForegroundColor Green
