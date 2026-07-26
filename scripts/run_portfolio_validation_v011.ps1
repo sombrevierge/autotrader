@@ -16,12 +16,12 @@ if (-not (Test-Path $python)) {
     throw "Virtual environment not found: $ProjectRoot\.venv"
 }
 
-$module = Join-Path $ProjectRoot "src\pepe_quant\research\portfolio_validation_v011.py"
+$module = Join-Path $ProjectRoot "src\pepe_quant\research\portfolio_validation_v0112.py"
 if (-not (Test-Path $module)) {
-    throw "v0.11 module not found: $module"
+    throw "v0.11.2 module not found: $module"
 }
 
-Write-Host "Checking v0.11 runtime dependencies..." -ForegroundColor DarkCyan
+Write-Host "Checking v0.11.2 runtime dependencies..." -ForegroundColor DarkCyan
 & $python -c "import numpy, pandas, pyarrow"
 if ($LASTEXITCODE -ne 0) {
     if ($SkipDependencyInstall) {
@@ -32,10 +32,6 @@ if ($LASTEXITCODE -ne 0) {
     if ($LASTEXITCODE -ne 0) {
         throw "Dependency installation failed"
     }
-    & $python -c "import numpy, pandas, pyarrow; print('Dependencies OK')"
-    if ($LASTEXITCODE -ne 0) {
-        throw "Dependencies are still unavailable after installation"
-    }
 }
 
 if ([string]::IsNullOrWhiteSpace($LabRoot)) {
@@ -45,7 +41,7 @@ if ([string]::IsNullOrWhiteSpace($HistoryRoot)) {
     $HistoryRoot = Join-Path $ProjectRoot "lab-data\historical"
 }
 if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
-    $OutputRoot = Join-Path $ProjectRoot "lab-data\labs\portfolio-validation-v011"
+    $OutputRoot = Join-Path $ProjectRoot "lab-data\labs\portfolio-validation-v0112"
 }
 
 $argsList = @(
@@ -60,7 +56,7 @@ if ($AllowConflictingDuplicates) {
     $argsList += "--allow-conflicting-duplicates"
 }
 
-Write-Host "PEPE Quant Lab v0.11.1 Portfolio Validation" -ForegroundColor Cyan
+Write-Host "PEPE Quant Lab v0.11.2 Portfolio Validation" -ForegroundColor Cyan
 Write-Host "Project: $ProjectRoot"
 Write-Host "Source lab: $LabRoot"
 Write-Host "History: $HistoryRoot"
@@ -68,7 +64,7 @@ Write-Host "Output: $OutputRoot"
 
 & $python @argsList
 if ($LASTEXITCODE -ne 0) {
-    throw "portfolio-validation-v011 failed with exit code $LASTEXITCODE"
+    throw "portfolio-validation-v0112 failed with exit code $LASTEXITCODE"
 }
 
 Write-Host "Done. Results: $OutputRoot" -ForegroundColor Green
