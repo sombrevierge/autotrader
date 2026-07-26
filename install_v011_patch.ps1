@@ -1,9 +1,11 @@
 param(
-    [string]$ProjectRoot = "C:\dev\pepe-quant-lab-v080"
+    [string]$ProjectRoot = "C:\dev\pepe-quant-lab-v080",
+    [switch]$SkipTests
 )
 
 $ErrorActionPreference = "Stop"
-$PatchRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$PatchRoot = (Split-Path -Parent $MyInvocation.MyCommand.Path)
+$ProjectRoot = (Resolve-Path $ProjectRoot).Path
 
 $files = @(
     @{ Source = "src\pepe_quant\research\portfolio_validation_v011.py"; Target = "src\pepe_quant\research\portfolio_validation_v011.py" },
@@ -18,24 +20,45 @@ foreach ($item in $files) {
     if (-not (Test-Path $source)) {
         throw "Patch file is missing: $source"
     }
-    $targetDir = Split-Path -Parent $target
+
+    $sourceFull = [System.IO.Path]::GetFullPath($source)
+    $targetFull = [System.IO.Path]::GetFullPath($target)
+    $targetDir = Split-Path -Parent $targetFull
     New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
-    Copy-Item -Path $source -Destination $target -Force
-    Write-Host "Installed $($item.Target)"
+
+    if ([string]::Equals($sourceFull, $targetFull, [System.StringComparison]::OrdinalIgnoreCase)) {
+        Write-Host "Already installed $($item.Target)"
+    } else {
+        Copy-Item -Path $sourceFull -Destination $targetFull -Force
+        Write-Host "Installed $($item.Target)"
+    }
 }
 
 $python = Join-Path $ProjectRoot ".venv\Scripts\python.exe"
-if (Test-Path $python) {
-    & $python -m compileall (Join-Path $ProjectRoot "src\pepe_quant\research\portfolio_validation_v011.py")
+if (-not (Test-Path $python)) {
+    throw "Virtual environment was not found: $python"
+}
+
+Write-Host "Checking v0.11 runtime dependencies..." -ForegroundColor Cyan
+& $python -c "import numpy, pandas, pyarrow"
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Installing missing dependencies into the project virtual environment..." -ForegroundColor Yellow
+    & $python -m pip install --disable-pip-version-check "numpy>=1.26,<3" "pandas>=2.2,<3" "pyarrow>=15,<22"
     if ($LASTEXITCODE -ne 0) {
-        throw "compileall failed"
+        throw "Dependency installation failed"
     }
+}
+
+& $python -m compileall (Join-Path $ProjectRoot "src\pepe_quant\research\portfolio_validation_v011.py")
+if ($LASTEXITCODE -ne 0) {
+    throw "compileall failed"
+}
+
+if (-not $SkipTests) {
     & $python -m pytest (Join-Path $ProjectRoot "tests\test_portfolio_validation_v011.py") -q
     if ($LASTEXITCODE -ne 0) {
         throw "v0.11 tests failed"
     }
-} else {
-    Write-Warning "Virtual environment was not found. Files were installed, but tests were not run."
 }
 
-Write-Host "PEPE Quant Lab v0.11 patch installed into $ProjectRoot" -ForegroundColor Green
+Write-Host "PEPE Quant Lab v0.11.1 patch is ready in $ProjectRoot" -ForegroundColor Green
